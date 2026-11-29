@@ -72,25 +72,48 @@ export class CopperMap {
     let previous: Point | undefined
     let previousLayer: string | undefined
     let previousWidth: number | undefined
-    for(const item of trace.route) {
-      if(item.route_type==="wire") {
-        const z=this.layers.indexOf(item.layer)
+    for(const segment of trace.route) {
+      if(segment.route_type==="wire") {
+        const z=this.layers.indexOf(segment.layer)
         if(z>=0) {
-          if(previous&&previousLayer===item.layer)
-            this.insertSegment({a:previous,b:item,radius:Math.max(previousWidth??item.width,item.width)/2,names,seen:0},z)
-          else this.insertSegment({a:item,b:item,radius:item.width/2,names,seen:0},z)
+          if(previous&&previousLayer===segment.layer)
+            this.insertSegment({a:previous,b:segment,radius:Math.max(previousWidth??segment.width,segment.width)/2,names,seen:0},z)
+          else this.insertSegment({a:segment,b:segment,radius:segment.width/2,names,seen:0},z)
         }
-        previous=item;previousLayer=item.layer;previousWidth=item.width
-      } else if(item.route_type==="via") {
-        if(previous&&previousLayer===item.from_layer) {
-          const z=this.layers.indexOf(item.from_layer)
-          if(z>=0) this.insertSegment({a:previous,b:item,radius:(previousWidth??this.problem.srj.minTraceWidth)/2,names,seen:0},z)
+        previous=segment;previousLayer=segment.layer;previousWidth=segment.width
+      } else if(segment.route_type==="via") {
+        if(previous&&previousLayer===segment.from_layer) {
+          const z=this.layers.indexOf(segment.from_layer)
+          if(z>=0) this.insertSegment({a:previous,b:segment,radius:(previousWidth??this.problem.srj.minTraceWidth)/2,names,seen:0},z)
         }
-        const shape: Shape={a:item,b:item,radius:(item.via_diameter??this.problem.viaDiameter)/2,names,seen:0,via:true}
+        const shape: Shape={a:segment,b:segment,radius:(segment.via_diameter??this.problem.viaDiameter)/2,names,seen:0,via:true}
         // A drilled via occupies all copper layers, including layers it does not route on.
         for(let z=0;z<this.layers.length;z++) this.insertSegment(shape,z)
-        previous=item;previousLayer=item.to_layer;previousWidth=undefined
-      } else {previous=undefined;previousLayer=undefined;previousWidth=undefined}
+        previous=segment;previousLayer=segment.to_layer;previousWidth=undefined
+      } else {
+        const fromLayer=segment.route_type==="jumper"?segment.layer:segment.from_layer
+        const toLayer=segment.route_type==="jumper"?segment.layer:segment.to_layer
+        const leadRadius=(previousWidth??(segment.route_type==="through_obstacle"?segment.width:this.problem.srj.minTraceWidth))/2
+        const fromZ=this.layers.indexOf(fromLayer)
+        if(previous&&previousLayer===fromLayer&&fromZ>=0) {
+          this.insertSegment({a:previous,b:segment.start,radius:leadRadius,names,seen:0},fromZ)
+        }
+        const toZ=this.layers.indexOf(toLayer)
+        if(segment.route_type==="through_obstacle") {
+          const spanRadius=segment.width/2
+          if(fromZ>=0) this.insertSegment({a:segment.start,b:segment.end,radius:spanRadius,names,seen:0},fromZ)
+          if(toZ>=0&&toZ!==fromZ) this.insertSegment({a:segment.start,b:segment.end,radius:spanRadius,names,seen:0},toZ)
+          previousWidth=segment.width
+        } else {
+          if(fromZ>=0) {
+            this.insertSegment({a:segment.start,b:segment.start,radius:leadRadius,names,seen:0},fromZ)
+            this.insertSegment({a:segment.end,b:segment.end,radius:leadRadius,names,seen:0},fromZ)
+          }
+          previousWidth=undefined
+        }
+        previous=segment.end
+        previousLayer=toLayer
+      }
     }
   }
 

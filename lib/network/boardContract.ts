@@ -92,9 +92,11 @@ export function assertRoutingProblem(value: unknown): asserts value is RoutingPr
     typeof trace.pcb_trace_id === "string" && typeof trace.connection_name === "string" && Array.isArray(trace.route) && trace.route.every((entry: unknown) => {
       if (!object(entry)) return false
       if (entry.route_type === "wire") return point(entry) && layers.includes(entry.layer) && Number.isFinite(entry.width) && entry.width > 0
-      if (entry.route_type === "via") return point(entry) && layers.includes(entry.from_layer) && layers.includes(entry.to_layer)
+      if (entry.route_type === "via") return point(entry) && layers.includes(entry.from_layer) && layers.includes(entry.to_layer) &&
+        (entry.via_diameter === undefined || (Number.isFinite(entry.via_diameter) && entry.via_diameter > 0)) &&
+        (entry.via_hole_diameter === undefined || (Number.isFinite(entry.via_hole_diameter) && entry.via_hole_diameter > 0))
       if (entry.route_type === "jumper") return point(entry.start) && point(entry.end) && layers.includes(entry.layer)
-      if (entry.route_type === "through_obstacle") return point(entry.start) && point(entry.end) && layers.includes(entry.from_layer) && layers.includes(entry.to_layer)
+      if (entry.route_type === "through_obstacle") return point(entry.start) && point(entry.end) && layers.includes(entry.from_layer) && layers.includes(entry.to_layer) && Number.isFinite(entry.width) && entry.width > 0
       return false
     })), "invalid fixed copper")
 }

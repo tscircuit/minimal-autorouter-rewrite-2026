@@ -5,14 +5,14 @@ export class InMemoryCache implements CacheProvider {
   readonly cache = new Map<string, unknown>()
   cacheHits = 0
   cacheMisses = 0
-  cacheHitsByPrefix: Record<string, number> = {}
-  cacheMissesByPrefix: Record<string, number> = {}
+  cacheHitsByPrefix: Record<string, number> = Object.create(null)
+  cacheMissesByPrefix: Record<string, number> = Object.create(null)
 
   getCachedSolutionSync(key: string): any {
     const found = this.cache.has(key)
     const prefix = key.split(":", 1)[0]!
     const counters = found ? this.cacheHitsByPrefix : this.cacheMissesByPrefix
-    counters[prefix] = (counters[prefix] ?? 0) + 1
+    counters[prefix] = (Object.hasOwn(counters, prefix) ? counters[prefix]! : 0) + 1
     if (found) this.cacheHits++; else this.cacheMisses++
     return found ? structuredClone(this.cache.get(key)) : undefined
   }
@@ -23,7 +23,7 @@ export class InMemoryCache implements CacheProvider {
   clearCache(): void {
     this.cache.clear()
     this.cacheHits = this.cacheMisses = 0
-    this.cacheHitsByPrefix = {}
-    this.cacheMissesByPrefix = {}
+    this.cacheHitsByPrefix = Object.create(null)
+    this.cacheMissesByPrefix = Object.create(null)
   }
 }

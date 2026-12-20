@@ -52,6 +52,7 @@ export function toHighDensity(traces: SimplifiedPcbTrace[], input: Pipeline9Netw
       if (entry.route_type === "wire") {
         const last = route.at(-1)
         const z = layers.indexOf(entry.layer)
+        if (z < 0) throw new Error(`Unknown trace layer: ${entry.layer}`)
         const identity = entry.start_pcb_port_id ?? entry.end_pcb_port_id
         if (last && last.x === entry.x && last.y === entry.y && last.z === z && identity) last.pcb_port_id = identity
         if (!last || last.x !== entry.x || last.y !== entry.y || last.z !== z) route.push({ x: entry.x, y: entry.y, z,
@@ -59,8 +60,12 @@ export function toHighDensity(traces: SimplifiedPcbTrace[], input: Pipeline9Netw
       } else if (entry.route_type === "via") {
         const last = route.at(-1)
         const from = layers.indexOf(entry.from_layer), to = layers.indexOf(entry.to_layer)
+        if (from < 0) throw new Error(`Unknown trace layer: ${entry.from_layer}`)
+        if (to < 0) throw new Error(`Unknown trace layer: ${entry.to_layer}`)
         if (!last || last.x !== entry.x || last.y !== entry.y || last.z !== from) route.push({ x: entry.x, y: entry.y, z: from })
-        route.push({ x: entry.x, y: entry.y, z: to }); vias.push({ x: entry.x, y: entry.y })
+        if (from !== to) {
+          route.push({ x: entry.x, y: entry.y, z: to }); vias.push({ x: entry.x, y: entry.y })
+        }
       } else throw new Error("Network node output contains unsupported conductor type")
     }
     return { connectionName: trace.connection_name, rootConnectionName: trace.connectsTo?.[0],

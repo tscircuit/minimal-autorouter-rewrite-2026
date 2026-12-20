@@ -186,12 +186,12 @@ export class PrepareBoardSolver extends BaseSolver {
           : x <= obstacle.width / 2 + 1e-8 && y <= obstacle.height / 2 + 1e-8
         return inside ? [index] : []
       })
-      for (const index of terminals.slice(1)) {
-        const first = points[terminals[0]!]!, other = points[index]!
+      for (let i = 0; i < terminals.length; i++) for (let j = i + 1; j < terminals.length; j++) {
+        const first = points[terminals[i]!]!, other = points[terminals[j]!]!
         const samePort = first.pcb_port_id !== undefined && first.pcb_port_id === other.pcb_port_id
         // Keep an explicit wire attachment for distinct requested ports even
         // when their pads overlap; fixed copper may attach through a pad.
-        if (!this.originalTerminals.has(first) || !this.originalTerminals.has(other) || samePort) join(terminals[0]!, index)
+        if (!this.originalTerminals.has(first) || !this.originalTerminals.has(other) || samePort) join(terminals[i]!, terminals[j]!)
       }
     }
     // Obstacle offBoardConnectsTo values are propagated net aliases in SRJ.

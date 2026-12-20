@@ -17,8 +17,10 @@ export function convertSrjToGraphicsObject(srj: SimpleRouteJson, options: Conver
       fill: "rgba(130,140,150,0.35)", stroke: "#818995", label: obstacle.obstacleId,
       layer: obstacle.layers[0]})
   }
+  const colorFor = (name: string): string | undefined =>
+    options.colorMap && Object.hasOwn(options.colorMap, name) ? options.colorMap[name] : undefined
   for (const connection of srj.connections) for (const point of connection.pointsToConnect) {
-    graphics.points.push({x: point.x, y: point.y, label: connection.name, color: options.colorMap?.[connection.name] ?? "#555"})
+    graphics.points.push({x: point.x, y: point.y, label: connection.name, color: colorFor(connection.name) ?? "#555"})
   }
   for (const trace of srj.traces ?? []) for (let i = 0; i < trace.route.length; i++) {
     const point = trace.route[i]!, next = trace.route[i + 1]
@@ -27,8 +29,9 @@ export function convertSrjToGraphicsObject(srj: SimpleRouteJson, options: Conver
         stroke: "#776740", fill: "transparent", label: trace.connection_name})
     }
     if (point.route_type === "wire" && next?.route_type === "wire" && point.layer === next.layer) {
+      const layerIndex = layers.indexOf(point.layer)
       graphics.lines.push({points: [{x: point.x, y: point.y}, {x: next.x, y: next.y}],
-        strokeColor: options.traceColorMode === "net" ? options.colorMap?.[trace.connection_name] ?? "#2d827a" : palette[layers.indexOf(point.layer) % palette.length],
+        strokeColor: options.traceColorMode === "net" ? colorFor(trace.connection_name) ?? "#2d827a" : palette[(layerIndex >= 0 ? layerIndex : 0) % palette.length],
         strokeWidth: point.width, layer: point.layer, label: trace.connection_name})
     }
   }
